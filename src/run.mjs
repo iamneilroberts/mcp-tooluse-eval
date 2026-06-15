@@ -61,6 +61,7 @@ const toolResultCharCap = Number(cfg.toolResultCharCap || 6000);
 const cache = cfg.cache !== false;
 const prices = cfg.prices || {};
 
+const mcpUrl = args["mcp-url"] || process.env.MCP_URL || cfg.mcpUrl; // CLI/env override keeps real endpoints out of committed config
 const arms = (SMOKE ? cfg.arms.slice(0, 1) : cfg.arms).map((a) => ({ id: a.id, model: a.model }));
 const prompt = cfg.promptFile ? readFileSync(rel(cfg.promptFile), "utf8").trim() : cfg.prompt;
 if (!prompt) { console.error("FATAL: config needs `prompt` or `promptFile`."); process.exit(1); }
@@ -99,7 +100,7 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 const b = (x) => (x ? "✓" : "✗");
 
 async function main() {
-  console.log(`mcp-tooluse-eval → ${cfg.mcpUrl}`);
+  console.log(`mcp-tooluse-eval → ${mcpUrl}`);
   console.log(`arms: ${arms.map((a) => `${a.id}=${a.model}`).join(", ")} · repeats=${repeats} · maxTurns=${maxTurns} · cache=${cache}${SMOKE ? " · SMOKE" : ""}`);
 
   const projected = preflight();
@@ -110,7 +111,7 @@ async function main() {
     process.exit(2);
   }
 
-  const mcp = new McpClient({ url: cfg.mcpUrl, bearer: BEARER });
+  const mcp = new McpClient({ url: mcpUrl, bearer: BEARER });
   const init = await mcp.initialize();
   console.log(`initialize ok — ${init.serverInfo?.name} v${init.serverInfo?.version}, instructions ${init.instructions.length} chars`);
   const tools = await mcp.listTools();
@@ -169,7 +170,7 @@ async function main() {
   const outDir = cfg.outDir ? rel(cfg.outDir) : join(cfgDir, "results");
   mkdirSync(outDir, { recursive: true });
   const stamp = process.env.RUN_STAMP || args.stamp || "latest";
-  writeFileSync(join(outDir, `runs-${stamp}.json`), JSON.stringify({ mcpUrl: cfg.mcpUrl, arms, repeats, summary, spend: sp, rawRuns }, null, 2));
+  writeFileSync(join(outDir, `runs-${stamp}.json`), JSON.stringify({ mcpUrl, arms, repeats, summary, spend: sp, rawRuns }, null, 2));
   writeFileSync(join(outDir, `summary-${stamp}.json`), JSON.stringify({ summary, spend: sp }, null, 2));
   console.log(`\nwrote raw transcripts → ${join(outDir, `runs-${stamp}.json`)}`);
 }

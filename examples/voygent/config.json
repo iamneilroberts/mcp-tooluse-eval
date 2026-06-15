@@ -1,6 +1,6 @@
 {
-  "mcpUrl": "https://staging.voygent.ai/mcp",
-  "authEnv": "STAGING_AUTH_KEYS_BEARER",
+  "mcpUrl": "https://YOUR-MCP-SERVER.example/mcp",
+  "authEnv": "MCP_BEARER",
   "promptFile": "./prompt.txt",
   "scorer": "./scorer.mjs",
   "arms": [
