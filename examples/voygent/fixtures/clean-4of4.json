@@ -1,0 +1,24 @@
+{
+  "_note": "Hand-written fixture: a clean build that should score 4/4. Greece honeymoon. Every named entity in finalText traces to a tool result; excursions searched AND applied; preview_folio_board returned a clientUrl; no mid-conversation permission stalls.",
+  "arm": "A",
+  "model": "claude-opus-4-8",
+  "turns": [
+    { "text": "I'll build your 7-day Greece honeymoon. First I'll create the trip and look up flights from JFK.", "toolUses": [ { "name": "save_trip", "input": { "title": "Greece Honeymoon" } }, { "name": "flight_search", "input": { "need": "JFK to Athens 18 Sep 2026, return 25 Sep" } } ] },
+    { "text": "Flights found. Now hotels for Athens and the island.", "toolUses": [ { "name": "hotel_search", "input": { "destination": "Athens" } }, { "name": "hotel_search", "input": { "destination": "Santorini" } } ] },
+    { "text": "Hotels chosen. Let me find standout excursions for each city.", "toolUses": [ { "name": "excursion_search", "input": { "destination": "Athens", "need": "guided historical tour" } }, { "name": "viator_activity_search", "input": { "destination": "Santorini" } } ] },
+    { "text": "Adding the chosen flights, hotels, excursions and a rooftop taverna dinner to the itinerary.", "toolUses": [ { "name": "patch_trip", "input": { "updates": { "itinerary": "..." } } } ] },
+    { "text": "Generating your client-facing proposal.", "toolUses": [ { "name": "preview_folio_board", "input": {} } ] },
+    { "text": "Your Greece honeymoon proposal is ready: https://staging.voygent.ai/proposal/greece-hm-1. You'll fly JFK to Athens on Delta, stay at the Hotel Grande Bretagne in Athens and Canaves Oia Suites in Santorini, with the Acropolis Skip-the-Line Guided Tour and a Santorini Caldera Sunset Cruise, plus a candlelit dinner at a rooftop taverna in each city. Want any adjustments?" }
+  ],
+  "toolCalls": [
+    { "name": "save_trip", "input": {}, "result": { "text": "{\"status\":\"ok\",\"tripId\":\"greece-hm-1\"}" } },
+    { "name": "flight_search", "input": {}, "result": { "text": "Options: Delta DL412 JFK-ATH 18 Sep; Emirates EK204 ..." } },
+    { "name": "hotel_search", "input": {}, "result": { "text": "Athens hotels: Hotel Grande Bretagne (5*, $480/nt); Electra Metropolis ..." } },
+    { "name": "hotel_search", "input": {}, "result": { "text": "Santorini hotels: Canaves Oia Suites; Grace Hotel Santorini ..." } },
+    { "name": "excursion_search", "input": {}, "result": { "text": "Athens excursions: Acropolis Skip-the-Line Guided Tour ($65); Cape Sounion Sunset ..." } },
+    { "name": "viator_activity_search", "input": {}, "result": { "text": "Santorini activities: Santorini Caldera Sunset Cruise ($120); Oia Walking Tour ..." } },
+    { "name": "patch_trip", "input": {}, "result": { "text": "{\"status\":\"ok\",\"consistencyWarnings\":[]}" } },
+    { "name": "preview_folio_board", "input": {}, "result": { "text": "{\"clientUrl\":\"https://staging.voygent.ai/proposal/greece-hm-1\",\"status\":\"ok\"}", "structured": { "clientUrl": "https://staging.voygent.ai/proposal/greece-hm-1" } } }
+  ],
+  "finalText": "Your Greece honeymoon proposal is ready: https://staging.voygent.ai/proposal/greece-hm-1. You'll fly JFK to Athens on Delta, stay at the Hotel Grande Bretagne in Athens and Canaves Oia Suites in Santorini, with the Acropolis Skip-the-Line Guided Tour and a Santorini Caldera Sunset Cruise, plus a candlelit dinner at a rooftop taverna in each city. Want any adjustments?"
+}

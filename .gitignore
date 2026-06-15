@@ -1,0 +1,9 @@
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# run artifacts (raw transcripts may contain real server data)
+**/results/
+node_modules/
+*.log

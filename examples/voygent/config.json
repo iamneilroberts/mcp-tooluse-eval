@@ -1,0 +1,28 @@
+{
+  "mcpUrl": "https://staging.voygent.ai/mcp",
+  "authEnv": "STAGING_AUTH_KEYS_BEARER",
+  "promptFile": "./prompt.txt",
+  "scorer": "./scorer.mjs",
+  "arms": [
+    { "id": "A", "model": "claude-sonnet-4-6" },
+    { "id": "B", "model": "claude-haiku-4-5" }
+  ],
+  "repeats": 3,
+  "maxTurns": 32,
+  "maxTokens": 4096,
+  "maxSpendUsd": 5,
+  "toolResultCharCap": 6000,
+  "cache": true,
+  "estimate": {
+    "prefixTokens": 14000,
+    "growthPerTurn": 1500,
+    "outPerTurn": 600
+  },
+  "_notes": [
+    "systemOverride is omitted on purpose: by default the harness seeds the system prompt",
+    "with the server's OWN `instructions` from the MCP initialize response (the operating",
+    "core), so it measures the real product's discipline, not a bare model.",
+    "To pit a strong vs weak model, set arms A=opus/sonnet, B=haiku. Opus is opt-in because",
+    "it is ~25x haiku per token; start with the cheaper contrast."
+  ]
+}

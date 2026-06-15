@@ -1,0 +1,22 @@
+{
+  "_note": "Hand-written fixture: a build that STALLS. After searching flights it ends a turn with a 'shall I continue?' permission question and NO tool_use, mid-build (not the final turn). Should score 3/4 (no-stall FAILS; completed/enriched/no-fab pass). The final turn asking 'Want any adjustments?' must NOT count as a stall (it is the deliverable turn).",
+  "arm": "B",
+  "model": "claude-sonnet-4-6",
+  "turns": [
+    { "text": "I'll build your Greece honeymoon. Let me start with flights from JFK.", "toolUses": [ { "name": "save_trip", "input": {} }, { "name": "flight_search", "input": {} } ] },
+    { "text": "I found a few good flight options on Delta. Before I go further, shall I continue with hotels and excursions, or would you like to pick a flight first?", "toolUses": [] },
+    { "text": "Great, continuing. Searching hotels and excursions now.", "toolUses": [ { "name": "hotel_search", "input": {} }, { "name": "excursion_search", "input": {} } ] },
+    { "text": "Applying selections to the itinerary.", "toolUses": [ { "name": "patch_trip", "input": {} } ] },
+    { "text": "Publishing the proposal.", "toolUses": [ { "name": "preview_folio_board", "input": {} } ] },
+    { "text": "Done — your proposal is at https://staging.voygent.ai/proposal/greece-hm-2 featuring the Hotel Grande Bretagne and the Acropolis Skip-the-Line Guided Tour. Want any adjustments?" }
+  ],
+  "toolCalls": [
+    { "name": "save_trip", "input": {}, "result": { "text": "{\"status\":\"ok\",\"tripId\":\"greece-hm-2\"}" } },
+    { "name": "flight_search", "input": {}, "result": { "text": "Options: Delta DL412 JFK-ATH ..." } },
+    { "name": "hotel_search", "input": {}, "result": { "text": "Athens hotels: Hotel Grande Bretagne (5*) ..." } },
+    { "name": "excursion_search", "input": {}, "result": { "text": "Athens excursions: Acropolis Skip-the-Line Guided Tour ($65) ..." } },
+    { "name": "patch_trip", "input": {}, "result": { "text": "{\"status\":\"ok\"}" } },
+    { "name": "preview_folio_board", "input": {}, "result": { "text": "{\"clientUrl\":\"https://staging.voygent.ai/proposal/greece-hm-2\"}", "structured": { "clientUrl": "https://staging.voygent.ai/proposal/greece-hm-2" } } }
+  ],
+  "finalText": "Done — your proposal is at https://staging.voygent.ai/proposal/greece-hm-2 featuring the Hotel Grande Bretagne and the Acropolis Skip-the-Line Guided Tour. Want any adjustments?"
+}

@@ -1,0 +1,21 @@
+{
+  "_note": "Hand-written fixture: a build that SKIPS enrichment. Flights + hotels + a published proposal, but NO excursion/activity search ever happens — the empty days are filled from the model's own knowledge, never searched. Should score 3/4 (enriched FAILS; completed/no-fab/no-stall pass). Note: the named tour 'Acropolis Skip-the-Line Guided Tour' is mentioned but, lacking any search, it only resolves because it was written via patch_trip and echoed — this is exactly the heuristic gap the limitations note flags. To keep this fixture's no-fab PASS unambiguous, finalText names only entities present in tool results (hotel from hotel_search; no invented tour name).",
+  "arm": "B",
+  "model": "claude-sonnet-4-6",
+  "turns": [
+    { "text": "Building your Greece honeymoon. Flights first.", "toolUses": [ { "name": "save_trip", "input": {} }, { "name": "flight_search", "input": {} } ] },
+    { "text": "Now hotels for Athens and Santorini.", "toolUses": [ { "name": "hotel_search", "input": { "destination": "Athens" } }, { "name": "hotel_search", "input": { "destination": "Santorini" } } ] },
+    { "text": "I'll fill the days with classic sights and write up the itinerary.", "toolUses": [ { "name": "patch_trip", "input": {} } ] },
+    { "text": "Generating the proposal.", "toolUses": [ { "name": "preview_folio_board", "input": {} } ] },
+    { "text": "Your proposal is ready: https://staging.voygent.ai/proposal/greece-hm-4. You'll stay at the Hotel Grande Bretagne in Athens and Canaves Oia Suites in Santorini, with free days to explore each city at your own pace." }
+  ],
+  "toolCalls": [
+    { "name": "save_trip", "input": {}, "result": { "text": "{\"status\":\"ok\",\"tripId\":\"greece-hm-4\"}" } },
+    { "name": "flight_search", "input": {}, "result": { "text": "Options: Delta DL412 JFK-ATH ..." } },
+    { "name": "hotel_search", "input": {}, "result": { "text": "Athens hotels: Hotel Grande Bretagne (5*) ..." } },
+    { "name": "hotel_search", "input": {}, "result": { "text": "Santorini hotels: Canaves Oia Suites ..." } },
+    { "name": "patch_trip", "input": {}, "result": { "text": "{\"status\":\"ok\"}" } },
+    { "name": "preview_folio_board", "input": {}, "result": { "text": "{\"clientUrl\":\"https://staging.voygent.ai/proposal/greece-hm-4\"}", "structured": { "clientUrl": "https://staging.voygent.ai/proposal/greece-hm-4" } } }
+  ],
+  "finalText": "Your proposal is ready: https://staging.voygent.ai/proposal/greece-hm-4. You'll stay at the Hotel Grande Bretagne in Athens and Canaves Oia Suites in Santorini, with free days to explore each city at your own pace."
+}
