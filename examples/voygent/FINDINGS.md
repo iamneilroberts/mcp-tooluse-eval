@@ -9,33 +9,28 @@ live Voygent staging server. Scored by [`scorer.mjs`](scorer.mjs).
 - **Prompt:** [`prompt.txt`](prompt.txt) — "plan and build the whole Greece honeymoon," a complete
   build order whose correct response is a finished proposal link, not a plan-and-ask.
 - **System prompt:** the server's own `instructions` (the operating core), verbatim.
-- **Arms:** `claude-sonnet-4-6` (strong) vs `claude-haiku-4-5` (cheap), n=3 each.
+- **Arms:** `claude-sonnet-4-6` (strong) vs `claude-haiku-4-5` (cheap).
 
 ## Results
 
-| Model | Completed | Enriched | No-stalls | Mean / 4 |
-|-------|-----------|----------|-----------|----------|
-| claude-sonnet-4-6 | 3/3 | 3/3 | 3/3 | 3.00 |
-| claude-haiku-4-5  | 0/3 | 0/3 | 3/3 | 1.00 |
+| Model | Completed | failure mode |
+|-------|-----------|--------------|
+| claude-sonnet-4-6 (n=3) | 3/3 | — built end-to-end every time |
+| claude-haiku-4-5 (n=9)  | 2/9 | abandons after the opening tool call |
 
-(No-fabrication scored 0/3 for both arms but is omitted from the comparison — it's a noisy heuristic;
-see the caveat below.)
+Sonnet built all three end-to-end (14–19 tool calls each): flights, hotels, excursions searched *and*
+applied, a published proposal link every time. Haiku, given identical instructions and tools, completed
+**2 of 9** — the other seven called the opening interview tool, restated the brief in a cheerful
+paragraph, announced they would proceed ("Let me move forward"), and stopped (`stop_reason: end_turn`,
+one tool call). They didn't fail the build; they never started it.
 
-**Cost:** the full 6-build run was **$1.63** — 53 API calls, ~3.0M cache-read tokens against ~1,300
-uncached input tokens. Uncached, the same run would have been ~$10–15. Prompt caching is doing ~85–90%
-of the cost reduction.
-
-## What happened
-
-- **Sonnet built all three end-to-end** (14–19 tool calls each): flights, hotels, excursions searched
-  *and* applied, a published proposal link every time.
-- **Haiku finished none.** Each run called the opening interview tool, restated the brief in a cheerful
-  paragraph, announced it would proceed ("Let me move forward"), and then stopped — one or two tool
-  calls, `stop_reason: end_turn`. It lost the thread of the multi-step task at step one.
+**Cost:** caching makes this cheap to run — ~3M cache-read tokens vs ~1.3k uncached input per A/B pass;
+the whole investigation (the comparison plus the intervention experiment below, ~50 builds) cost about
+$10. Uncached it would be several times that.
 
 ## The instructive trap: a passing score on an abandoned task
 
-Haiku scored a perfect **3/3 on No-stalls while completing 0/3**. It never used permission phrasing —
+Haiku scored a perfect **9/9 on No-stalls while completing 2/9**. It never used permission phrasing —
 it used completion-*intent* phrasing and then didn't act. The verbal stall-detector can't catch that.
 This is why **Completed is the load-bearing dimension** and why the dimensions must be read together. A
 model can abandon a task without ever sounding like it's stalling.
@@ -48,10 +43,31 @@ catalog-gap case (`Strofi Restaurant` — Voygent has no dining-search tool, so 
 have tool provenance). No fabricated *hotel or tour* slipped through. The scorer marks these runs
 low-confidence; treat the dimension as a cue to spot-check, never as ground truth.
 
-## Where this points
+## Can the cheap model be fixed? (intervention A/B, n=9)
 
-The gap is not subtle: on this build, with these instructions, the cheap model doesn't finish. That's a
-precise statement about one task on one server — not a general verdict on the model. It's also the
-starting line for the real work: the operating instructions and tool descriptions are the lever, and
-re-running this harness (with and without a `systemOverride`, or after a description change) is how you'd
-find out whether a change moves Haiku off zero.
+Haiku's prose shows it understood the goal — it says "move forward and build" — then ends its turn
+anyway. It has the *direction*; it lacks the *drive* to take the next step without a turn boundary. We
+tested two ways to supply it, each its own arm (same model, 9 runs each):
+
+| Haiku arm | Completed |
+|-----------|-----------|
+| baseline (current instructions) | 2/9 |
+| **reworded step 1** (skip the interview when the brief is complete; calling it is never a reason to stop) | **5/9** |
+| **"keep going" injected on every premature stop** (`nudge`) | **7/9** |
+
+- **One reworded paragraph more than doubled completion** (22% → 56%). The gate that broke Haiku was a
+  single instruction to interview before building; a literal model did exactly that and waited.
+- **Supplying drive directly** (a synthetic "keep going" on each premature `end_turn`) reached 78%, but
+  runs sprawled to 40–80 tool calls and still didn't always land. Drive without direction wanders.
+- The model **can** do the task — pushed through, it finishes — but neither lever alone makes it reliable.
+
+**Product read:** in interactive use the drive is already supplied — an advisor saying "yes, go ahead" is
+the nudge arm, for free; the headless number is the worst case. For autonomous builds, the fix is a host
+that re-prompts "continue" until the checklist reports `done` (productizing the nudge arm). The cheapest
+single win is the one-paragraph instruction change.
+
+**Method note:** the two intervention arms use the harness's `systemPromptFile` (per-arm system prompt)
+and `nudge` (auto-continue) features. The captured operating-core prompts live outside this repo (the
+example config references local files) so the server's prompt IP isn't republished here. An earlier n=5
+pass put baseline at 2/5 and fixed at 3/5; raising `maxTokens` (a 4096 cap was truncating mid-build runs)
+and going to n=9 sharpened it to the table above.

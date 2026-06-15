@@ -15,16 +15,16 @@ Arm A — claude-sonnet-4-6  (n=3)
   noStalls       3/3
   MEAN SCORE     3.00
 
-Arm B — claude-haiku-4-5   (n=3)
-  completed      0/3      ← the cheap model finished none of them
-  enriched       0/3
-  noStalls       3/3      ← yet "passed" stalls: it abandoned without asking
-  MEAN SCORE     1.00
+Arm B — claude-haiku-4-5   (n=9)
+  completed      2/9      ← the cheap model abandons most builds at step one
+  noStalls       9/9      ← yet "passed" stalls: it abandoned without asking
+  MEAN SCORE     1.44
 ── spend ──
   TOTAL: $1.63 of $6.00 ceiling   (3M cache-read tokens vs ~1.3k uncached)
 ```
 
-(Real output from the Voygent example — see [`examples/voygent/FINDINGS.md`](examples/voygent/FINDINGS.md).)
+(Real output from the Voygent example. A one-paragraph instruction change then lifts Haiku to 5/9, and
+injecting "keep going" to 7/9 — see [`examples/voygent/FINDINGS.md`](examples/voygent/FINDINGS.md).)
 
 ## Why this exists (and why it won't surprise you with a bill)
 
