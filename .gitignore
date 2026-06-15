@@ -7,3 +7,6 @@
 **/results/
 node_modules/
 *.log
+
+# local experiment files (captured prompts, experiment configs — not for the public repo)
+examples/voygent/local/
