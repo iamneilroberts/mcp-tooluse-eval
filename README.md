@@ -11,18 +11,20 @@ plus the exact tokens and dollars spent.
 ```
 Arm A — claude-sonnet-4-6  (n=3)
   completed      3/3
-  enriched       2/3
-  noFabrication  3/3
-  noStalls       2/3
-  MEAN SCORE     3.33
+  enriched       3/3
+  noStalls       3/3
+  MEAN SCORE     3.00
 
 Arm B — claude-haiku-4-5   (n=3)
-  completed      1/3
-  enriched       1/3
-  ...
+  completed      0/3      ← the cheap model finished none of them
+  enriched       0/3
+  noStalls       3/3      ← yet "passed" stalls: it abandoned without asking
+  MEAN SCORE     1.00
 ── spend ──
-  TOTAL: $0.87 of $5.00 ceiling
+  TOTAL: $1.63 of $6.00 ceiling   (3M cache-read tokens vs ~1.3k uncached)
 ```
+
+(Real output from the Voygent example — see [`examples/voygent/FINDINGS.md`](examples/voygent/FINDINGS.md).)
 
 ## Why this exists (and why it won't surprise you with a bill)
 
@@ -40,7 +42,7 @@ happens to you:
 ## Quick start
 
 ```bash
-git clone <this-repo> && cd mcp-tooluse-eval
+git clone https://github.com/iamneilroberts/mcp-tooluse-eval && cd mcp-tooluse-eval
 cp .env.example .env        # fill in ANTHROPIC_API_KEY and your MCP server's bearer
 npm test                    # 16 scorer unit tests, zero dependencies
 
