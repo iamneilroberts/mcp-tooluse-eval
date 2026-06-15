@@ -47,27 +47,35 @@ low-confidence; treat the dimension as a cue to spot-check, never as ground trut
 
 Haiku's prose shows it understood the goal — it says "move forward and build" — then ends its turn
 anyway. It has the *direction*; it lacks the *drive* to take the next step without a turn boundary. We
-tested two ways to supply it, each its own arm (same model, 9 runs each):
+tested two ways to supply it — reword the gate away, and inject a "keep going" on each premature stop —
+each its own arm, plus the combination (same model, 9 runs each):
 
 | Haiku arm | Completed |
 |-----------|-----------|
 | baseline (current instructions) | 2/9 |
-| **reworded step 1** (skip the interview when the brief is complete; calling it is never a reason to stop) | **5/9** |
-| **"keep going" injected on every premature stop** (`nudge`) | **7/9** |
+| **reworded step 1** (skip the interview when the brief is complete; calling it is never a reason to stop) | **6/9** |
+| **"keep going" injected on every premature stop** (`nudge`) | **8/9** |
+| **both together** | **9/9** |
 
-- **One reworded paragraph more than doubled completion** (22% → 56%). The gate that broke Haiku was a
-  single instruction to interview before building; a literal model did exactly that and waited.
-- **Supplying drive directly** (a synthetic "keep going" on each premature `end_turn`) reached 78%, but
-  runs sprawled to 40–80 tool calls and still didn't always land. Drive without direction wanders.
-- The model **can** do the task — pushed through, it finishes — but neither lever alone makes it reliable.
+- **One reworded paragraph tripled completion** (22% → 67%) — and *efficiently*: reworded runs finish in
+  11–18 tool calls. The gate that broke Haiku was a single instruction to interview before building; a
+  literal model did exactly that and waited.
+- **Supplying drive directly** reached 89%, but runs sprawled to 40–80 tool calls and still didn't always
+  land. Drive without direction wanders.
+- **Direction + drive finished every build** (9/9).
+
+**Then we deployed the one-paragraph change to the real server and re-measured with no harness tricks** —
+the live deployed prompt, no `systemPromptFile`, scored end to end: **8/9**. The shipped fix does most of
+what the synthetic nudging did, and keeps runs short.
 
 **Product read:** in interactive use the drive is already supplied — an advisor saying "yes, go ahead" is
-the nudge arm, for free; the headless number is the worst case. For autonomous builds, the fix is a host
-that re-prompts "continue" until the checklist reports `done` (productizing the nudge arm). The cheapest
-single win is the one-paragraph instruction change.
+the nudge arm, for free. For fully autonomous builds, the last bit of reliability is a host that re-prompts
+"continue" until the checklist reports `done` (the gap between 89% and 100%). The cheapest, highest-leverage
+win was the one-paragraph instruction change — 2/9 → 8/9 against the live server, with no effect on the
+strong model.
 
-**Method note:** the two intervention arms use the harness's `systemPromptFile` (per-arm system prompt)
-and `nudge` (auto-continue) features. The captured operating-core prompts live outside this repo (the
-example config references local files) so the server's prompt IP isn't republished here. An earlier n=5
-pass put baseline at 2/5 and fixed at 3/5; raising `maxTokens` (a 4096 cap was truncating mid-build runs)
-and going to n=9 sharpened it to the table above.
+**Method note:** the intervention arms use the harness's `systemPromptFile` (per-arm system prompt) and
+`nudge` (auto-continue) features. The captured operating-core prompts live outside this repo (the example
+config references local files) so the server's prompt IP isn't republished here. Earlier passes (n=5, then
+n=9 at `maxTokens` 4096) were noisier — a 4096 output cap truncated mid-build runs; raising it and going to
+n=9 sharpened the table above.
