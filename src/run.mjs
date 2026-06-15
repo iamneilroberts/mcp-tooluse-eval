@@ -62,7 +62,13 @@ const cache = cfg.cache !== false;
 const prices = cfg.prices || {};
 
 const mcpUrl = args["mcp-url"] || process.env.MCP_URL || cfg.mcpUrl; // CLI/env override keeps real endpoints out of committed config
-const arms = (SMOKE ? cfg.arms.slice(0, 1) : cfg.arms).map((a) => ({ id: a.id, model: a.model }));
+const arms = (SMOKE ? cfg.arms.slice(0, 1) : cfg.arms).map((a) => ({
+  id: a.id,
+  model: a.model,
+  label: a.label || a.id,
+  systemPromptFile: a.systemPromptFile, // per-arm system prompt — the core A/B-the-prompt knob
+  nudge: a.nudge || cfg.nudge,          // per-arm or global { message, max } auto-continue diagnostic
+}));
 const prompt = cfg.promptFile ? readFileSync(rel(cfg.promptFile), "utf8").trim() : cfg.prompt;
 if (!prompt) { console.error("FATAL: config needs `prompt` or `promptFile`."); process.exit(1); }
 
@@ -117,7 +123,8 @@ async function main() {
   const tools = await mcp.listTools();
   console.log(`tools/list ok — ${tools.length} tools`);
   const anthropicTools = toAnthropicTools(tools, { cache });
-  const system = cfg.systemOverride || init.instructions; // default: the server's own operating core
+  const baseSystem = cfg.systemOverride || init.instructions; // default: the server's own operating core
+  const systemForArm = (arm) => (arm.systemPromptFile ? readFileSync(rel(arm.systemPromptFile), "utf8") : baseSystem);
 
   const spend = new SpendTracker({ ceilingUsd: maxSpendUsd, prices });
   const results = {};
@@ -126,18 +133,19 @@ async function main() {
   for (const arm of arms) {
     results[arm.id] = [];
     for (let rep = 0; rep < repeats; rep++) {
-      console.log(`\n▶ arm ${arm.id} (${arm.model}) run ${rep + 1}/${repeats}  [spent so far $${spend.usd.toFixed(2)}]`);
+      console.log(`\n▶ arm ${arm.id} "${arm.label}" (${arm.model}) run ${rep + 1}/${repeats}  [spent so far $${spend.usd.toFixed(2)}]`);
       try {
         const runLog = await runBuild({
-          apiKey: ANTHROPIC_KEY, model: arm.model, system, anthropicTools, mcp, prompt,
-          maxTurns, maxTokens, toolResultCharCap, cache, spend,
+          apiKey: ANTHROPIC_KEY, model: arm.model, system: systemForArm(arm), anthropicTools, mcp, prompt,
+          maxTurns, maxTokens, toolResultCharCap, cache, spend, nudge: arm.nudge,
           onTurn: (t, names) => process.stdout.write(`    turn ${t}: ${names.join(",")}\n`),
         });
         const scored = scoreRun(runLog);
         results[arm.id].push(scored);
-        rawRuns.push({ arm: arm.id, model: arm.model, rep, runLog, scored });
+        rawRuns.push({ arm: arm.id, label: arm.label, model: arm.model, rep, runLog, scored });
         const dimStr = DIMS.map((d) => `${d}:${b(scored[d])}`).join(" ");
-        console.log(`  → score ${scored.score} [${dimStr}] (${runLog.toolCalls.length} calls, stop=${runLog.stoppedReason})`);
+        const nudgeStr = runLog.nudgesUsed ? ` nudges=${runLog.nudgesUsed}` : "";
+        console.log(`  → score ${scored.score} [${dimStr}] (${runLog.toolCalls.length} calls, stop=${runLog.stoppedReason}${nudgeStr})`);
       } catch (e) {
         if (e instanceof SpendCeilingError) { console.error(`\n⛔ ${e.message}`); rawRuns.push({ arm: arm.id, rep, error: e.message }); throw e; }
         console.log(`  ! run errored: ${String(e).slice(0, 200)}`);
@@ -156,7 +164,7 @@ async function main() {
     for (const d of DIMS) perDim[d] = runs.filter((r) => r[d]).length;
     const meanScore = mean(runs.map((r) => r.score));
     summary[arm.id] = { model: arm.model, n, perDim, meanScore };
-    console.log(`\nArm ${arm.id} — ${arm.model}  (n=${n})`);
+    console.log(`\nArm ${arm.id} "${arm.label}" — ${arm.model}  (n=${n})`);
     for (const d of DIMS) console.log(`  ${d.padEnd(14)} ${perDim[d]}/${n}`);
     console.log(`  ${"MEAN SCORE".padEnd(14)} ${meanScore.toFixed(2)}`);
   }

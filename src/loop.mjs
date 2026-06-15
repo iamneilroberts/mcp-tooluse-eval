@@ -23,12 +23,18 @@ export async function runBuild({
   cache = true,
   spend,            // SpendTracker — guarded before each call, fed after each response
   onTurn,           // optional (turnIndex, toolNames[]) => void for progress
+  nudge,            // optional { message, max } — on a premature end_turn, inject `message`
+                    // as a user turn and continue, up to `max` times. A DIAGNOSTIC for
+                    // "would this model finish if a human said 'keep going'?" — not a product fix.
 }) {
   const messages = [{ role: "user", content: prompt }];
   const turns = [];
   const toolCalls = [];
   let finalText = "";
   let stoppedReason = "max_turns";
+  let nudgesUsed = 0;
+  const nudgeMax = nudge?.max || 0;
+  const nudgeMessage = nudge?.message || "continue";
 
   for (let turn = 0; turn < maxTurns; turn++) {
     if (spend) spend.guard(); // abort before spending if over the ceiling
@@ -47,6 +53,14 @@ export async function runBuild({
     messages.push({ role: "assistant", content });
 
     if (resp.stop_reason !== "tool_use" || toolUses.length === 0) {
+      // The model ended its turn. If nudging is enabled and we have budget, push a
+      // synthetic "keep going" user turn and continue instead of stopping.
+      if (nudgesUsed < nudgeMax) {
+        nudgesUsed += 1;
+        messages.push({ role: "user", content: nudgeMessage });
+        if (onTurn) onTurn(turn + 1, [`(nudge ${nudgesUsed}/${nudgeMax})`]);
+        continue;
+      }
       stoppedReason = resp.stop_reason || "stop";
       break;
     }
@@ -67,5 +81,5 @@ export async function runBuild({
     if (onTurn) onTurn(turn + 1, toolUses.map((t) => t.name));
   }
 
-  return { model, turns, toolCalls, finalText, stoppedReason };
+  return { model, turns, toolCalls, finalText, stoppedReason, nudgesUsed };
 }
